@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anu AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f1a;
+            --panel: #161c2d;
+            --sidebar: #111827;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.3);
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --chat-user: #0ea5e9;
+            --chat-ai: #1e293b;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 80px;
+            background-color: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem 0;
+            gap: 2rem;
+        }
+
+        .nav-item {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-dim);
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        /* Header */
+        header {
+            padding: 1.5rem 3rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(11, 15, 26, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .brand h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+
+        }
+
+        /* Chat Tab Styling */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 2rem 15% 1rem 15%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+        }
+
+        .msg-bubble {
+            padding: 1rem 1.25rem;
+            border-radius: 1.25rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .user .msg-bubble {
+            background: var(--accent);
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .ai .msg-bubble {
+            background: var(--chat-ai);
+            color: var(--text);
+            border-bottom-left-radius: 0.25rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .msg-bubble.is-loading::after {
+            content: 'Generating...';
+            font-style: italic;
+            opacity: 0.5;
+            font-size: 0.85rem;
+        }
+
+        /* Improved Source Display */
+
+        .sources-wrapper {
+            display: none;
+            margin-top: 1rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        .sources-wrapper.active {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .view-sources-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+            width: fit-content;
+        }
+
+        .view-sources-btn:hover {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: var(--accent);
+        }
+
+        .sources-title {
+
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sources-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .source-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .source-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--accent);
+        }
+
+        .source-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+
+        .source-filename {
+            color: var(--accent);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+
+        .source-time {
+            color: var(--text-dim);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+        }
+
+        .source-text {
+            color: var(--text-dim);
+            font-style: italic;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+
+            overflow: hidden;
+        }
+
+        /* Input area */
+        .input-wrapper {
+            padding: 1rem 15% 1.5rem 15%;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+
+
+        .input-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 0.4rem 0.4rem 0.4rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        #chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 0.6rem 0;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background: var(--accent);
+            color: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* Knowledge Base Tab styling */
+        .kb-container {
+            flex: 1;
+            padding: 3rem;
+            overflow-y: auto;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .kb-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .kb-card {
+            background: var(--panel);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .kb-card h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        /* Upload area */
+        .drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 1.5rem;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.03);
+        }
+
+        .drop-zone svg {
+            width: 48px;
+            height: 48px;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: none;
+            background: var(--accent);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .danger-btn {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: all 0.2s;
+        }
+
+        .danger-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Stats & Console */
+        .stats-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1.25rem;
+            border-radius: 1rem;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-lbl {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        .console {
+            background: #000;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #22c55e;
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 6px 12px;
+            background: var(--chat-ai);
+            border-radius: 1rem;
+            align-self: flex-start;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-dim);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="nav-item active" data-tab="chat" title="Chat Assistant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+        </div>
+        <div class="nav-item" data-tab="kb" title="Knowledge Base">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <div class="brand">
+                <h1>Anu AI</h1>
+            </div>
+            <div id="active-tab-name" style="font-size: 0.9rem; color: var(--text-dim); font-weight: 600;">Chat
+                Assistant</div>
+        </header>
+
+        <!-- Chat Tab -->
+        <div class="tab-content active" id="chat-tab">
+            <div class="chat-container">
+                <div class="messages" id="chat-messages">
+                    <div class="message ai">
+                        <div class="msg-bubble">
+                            Welcome to the Knowledge Assistant. I can answer questions based on all uploaded videos in
+                            the system. How can I help you today?
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-wrapper">
+                    <div class="input-box">
+                        <input type="text" id="chat-input" placeholder="Query knowledge base...">
+                        <button class="send-btn" id="send-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Knowledge Base Tab -->
+        <div class="tab-content" id="kb-tab">
+            <div class="kb-container">
+                <div class="kb-grid">
+                    <div class="kb-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            Ingest Knowledge
+                        </h3>
+                        <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                                <line x1="7" y1="2" x2="7" y2="22"></line>
+                                <line x1="17" y1="2" x2="17" y2="22"></line>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                            </svg>
+                            <p id="file-label">Drop video or click to upload</p>
+                            <input type="file" id="file-input" accept="video/mp4" style="display: none;">
+                        </div>
+                        <button class="primary-btn" id="upload-btn">Process Video</button>
+
+                        <div style="margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                            <h4 style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 1rem;">Memory
+                                Management</h4>
+                            <button class="danger-btn" id="delete-memory-btn">Delete All Knowledge Vectors</button>
+                            <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">
+                                Warning: This will permanently remove all stored transcription vectors from the
+                                database.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="kb-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M12 20v-6M6 20V10M18 20V4"></path>
+                            </svg>
+                            Storage Status
+                        </h3>
+                        <div class="stats-row">
+                            <div class="stat-box">
+                                <div class="stat-val" id="stat-videos">0</div>
+                                <div class="stat-lbl">Videos</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="stat-frames">0</div>
+                                <div class="stat-lbl">Frames</div>
+                            </div>
+                        </div>
+                        <h4
+                            style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Activity Log</h4>
+                        <div class="console" id="log-console">> System ready...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching logic
+        const navItems = document.querySelectorAll('.nav-item');
+        const tabs = document.querySelectorAll('.tab-content');
+        const tabNameDisplay = document.getElementById('active-tab-name');
+
+        navItems.forEach(item => {
+            item.onclick = () => {
+                const tabId = item.getAttribute('data-tab');
+
+                // Update nav UI
+                navItems.forEach(ni => ni.classList.remove('active'));
+                item.classList.add('active');
+
+                // Update Tab UI
+                tabs.forEach(t => t.classList.remove('active'));
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+
+                // Update Header
+                tabNameDisplay.innerText = tabId === 'chat' ? 'Chat Assistant' : 'Knowledge Base';
+            };
+        });
+
+        // Chat logic
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const msgContainer = document.getElementById('chat-messages');
+
+        // Helper to separate content creation from message appending
+        function createMessageContent(text, sources = []) {
+            let html = `<div class="msg-bubble">${text}</div>`;
+
+            if (sources && sources.length > 0) {
+                html += `<div class="sources-wrapper"><div class="sources-title">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v20M2 12h20"></path></svg>
+                    Sources
+                </div>`;
+                html += `<div class="sources-grid">`;
+
+                sources.forEach(s => {
+                    const filename = s.filename || "Unknown Video";
+                    html += `
+                        <div class="source-card">
+                            <div class="source-meta">
+                                <span class="source-filename">${filename}</span>
+                                <span class="source-time">${Math.floor(s.timestamp)}s</span>
+                            </div>
+                            <div class="source-text">"${s.text}"</div>
+                        </div>`;
+                });
+                html += `</div></div>`;
+            }
+            return html;
+        }
+
+        function setupSourceToggle(wrap) {
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'view-sources-btn';
+            toggleBtn.innerHTML = `
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v20M2 12h20"></path></svg>
+                View Sources
+            `;
+
+            toggleBtn.onclick = () => {
+                const wrapper = wrap.querySelector('.sources-wrapper');
+                wrapper.classList.toggle('active');
+                toggleBtn.innerHTML = wrapper.classList.contains('active') ?
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"></path></svg> Hide Sources' :
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v20M2 12h20"></path></svg> View Sources';
+            };
+            wrap.appendChild(toggleBtn);
+        }
+
+        function appendMessage(role, text, sources = []) {
+            const wrap = document.createElement('div');
+            wrap.className = `message ${role}`;
+            wrap.innerHTML = createMessageContent(text, sources);
+
+            if (sources && sources.length > 0) {
+                setupSourceToggle(wrap);
+            }
+
+            msgContainer.appendChild(wrap);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+            return wrap;
+        }
+
+        async function handleQuery() {
+            const q = chatInput.value.trim();
+            if (!q) return;
+
+            appendMessage('user', q);
+            chatInput.value = '';
+
+            const typing = document.createElement('div');
+            typing.className = 'typing';
+            typing.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            msgContainer.appendChild(typing);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: q })
+                });
+
+                if (!response.ok) throw new Error("Search failed");
+
+                msgContainer.removeChild(typing);
+
+                // Initialize AI message bubble for streaming
+                const aiMsgWrap = appendMessage('ai', '');
+                let bubble = aiMsgWrap.querySelector('.msg-bubble');
+                bubble.classList.add('is-loading');
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+                let sourcesParsed = false;
+                let buffer = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    buffer += chunk;
+
+                    // Handle initial source metadata if present
+                    if (!sourcesParsed && buffer.includes('\n')) {
+                        const parts = buffer.split('\n');
+                        const firstLine = parts[0].trim();
+
+                        if (firstLine.startsWith('{"sources":') || firstLine.startsWith('{"answer":')) {
+                            try {
+                                const metadata = JSON.parse(firstLine);
+                                sourcesParsed = true;
+
+                                // Reset wrap with potential sources and initial answer
+                                aiMsgWrap.innerHTML = createMessageContent(metadata.answer || '', metadata.sources || []);
+                                if (metadata.sources && metadata.sources.length > 0) {
+                                    setupSourceToggle(aiMsgWrap);
+                                }
+
+                                // IMPORTANT: Re-acquire the bubble reference after innerHTML change
+                                bubble = aiMsgWrap.querySelector('.msg-bubble');
+
+                                if (metadata.answer) {
+                                    bubble.classList.remove('is-loading');
+                                    fullText = metadata.answer;
+                                } else {
+                                    bubble.classList.add('is-loading');
+                                }
+
+                                buffer = parts.slice(1).join('\n'); // Keep the rest
+                            } catch (e) {
+                                sourcesParsed = true;
+                            }
+                        } else {
+                            sourcesParsed = true;
+                        }
+                    }
+
+                    if (sourcesParsed) {
+                        const textToAppend = buffer;
+                        buffer = ""; // Clear buffer
+
+                        if (textToAppend) {
+                            bubble.classList.remove('is-loading');
+                            fullText += textToAppend;
+                            bubble.innerText = fullText;
+                            msgContainer.scrollTop = msgContainer.scrollHeight;
+                        }
+                    }
+                }
+
+            } catch (e) {
+                if (typing.parentNode) msgContainer.removeChild(typing);
+                appendMessage('ai', `I encountered an error: ${e.message}. Is Ollama running?`);
+            }
+        }
+
+
+        sendBtn.onclick = handleQuery;
+        chatInput.onkeydown = (e) => { if (e.key === 'Enter') handleQuery(); };
+
+        // KB Logic
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const fileLabel = document.getElementById('file-label');
+        const logConsole = document.getElementById('log-console');
+        const deleteMemoryBtn = document.getElementById('delete-memory-btn');
+
+        let processedCount = 0;
+        let totalFrames = 0;
+
+        function log(msg) {
+            const div = document.createElement('div');
+            div.innerText = `> ${msg}`;
+            logConsole.appendChild(div);
+            logConsole.scrollTop = logConsole.scrollHeight;
+        }
+
+        fileInput.onchange = () => {
+            if (fileInput.files[0]) fileLabel.innerText = fileInput.files[0].name;
+        };
+
+        uploadBtn.onclick = async () => {
+            if (!fileInput.files[0]) return alert("Select a file first");
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadBtn.disabled = true;
+            log(`Starting sync for: ${file.name}`);
+            log("Extracting audio & transcription...");
+
+            try {
+                const start = Date.now();
+                const response = await fetch('/upload-video', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (!response.ok) throw new Error(data.detail || "Upload failed");
+
+                const duration = ((Date.now() - start) / 1000).toFixed(1);
+                log(`Success! Synced in ${duration}s`);
+                log(`Ingested ${data.frames_count} frames.`);
+
+                processedCount++;
+                totalFrames += data.frames_count;
+                document.getElementById('stat-videos').innerText = processedCount;
+                document.getElementById('stat-frames').innerText = totalFrames;
+
+                uploadBtn.disabled = false;
+                fileLabel.innerText = "Drop video or click to upload";
+                fileInput.value = "";
+
+            } catch (e) {
+                log(`ERROR: ${e.message}`);
+                uploadBtn.disabled = false;
+            }
+        };
+
+        deleteMemoryBtn.onclick = async () => {
+            if (!confirm("Are you sure you want to delete all stored knowledge? This cannot be undone.")) return;
+
+            deleteMemoryBtn.disabled = true;
+            log("Sending deletion request to server...");
+
+            try {
+                const response = await fetch('/clear-memory', { method: 'POST' });
+                const data = await response.json();
+
+
+                if (response.ok) {
+                    log("SUCCESS: All vectors deleted from database.");
+                    processedCount = 0;
+                    totalFrames = 0;
+                    document.getElementById('stat-videos').innerText = "0";
+                    document.getElementById('stat-frames').innerText = "0";
+
+                    // Add a system message in chat
+                    appendMessage('ai', "SYSTEM: Knowledge base has been cleared. I no longer have access to previous memories.");
+                } else {
+                    throw new Error(data.detail || "Deletion failed");
+                }
+            } catch (e) {
+                log(`ERROR: ${e.message}`);
+            } finally {
+                deleteMemoryBtn.disabled = false;
+            }
+        };
+
+    </script>
+</body>
+
+</html>

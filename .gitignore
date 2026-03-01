@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Project specific
+uploads/
+transcripts/
+frames/
+db/
+.gemini/
+.agents/
+.agent/
+_agents/
+_agent/
+brain/
+*.log
